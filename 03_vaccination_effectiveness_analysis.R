@@ -192,20 +192,4 @@ AIC(
 )
 
 
-######### Adjusted logistic regression with confounders
-model_adj_cd1 <- glm(test_positive ~ vaccinated +
-                       age + sex + comorbidity + onset_date + country,
-                     data = h1n1_cd1, family = binomial(link = "logit"))
-
-summary(model_adj_cd1)
-
-# Vaccine effectiveness and 95% CI
-ve_adj <- vaccine_effectiveness(model_adj_cd1, "vaccinated")
-
-# Display results
-sprintf(
-  "Adjusted VE = %.1f%% (95%% CI: %.1f%% to %.1f%%)",
-  ve_adj$VE, ve_adj$VE_lower, ve_adj$VE_upper
-)
-
 
