@@ -46,13 +46,25 @@ h1n1_cd2 <- h1n1_cd2 %>%
                                 asthma == 1 |
                                 immunodeficiency == 1, 1, 0))
 
+# add a new column for age group: 65–74, 75–84, 85–94, ≥95 yo
+h1n1_cd1 <- h1n1_cd1 %>%
+  mutate(age_group2 = case_when(
+    age >= 65 & age <= 74 ~ "65-74",
+    age >= 75 & age <= 84 ~ "75-84",
+    age >= 85 & age <= 94 ~ "85-94",
+    age >= 95 ~ "95+"
+  ))
+
+
+# add a new column with onset month (1–12) from onset date
+h1n1_cd1 <- h1n1_cd1 %>%
+  mutate(onset_month = as.numeric(format(as.Date(onset_date), "%m")))
+
+
 # Verify the contingency table
 table(h1n1_cd1$vaccinated, h1n1_cd1$test_positive)
 
-
-# 4. Logistic regression analysis ----------------------------------------------
-# helper function to calculate vaccine effectiveness and
-# 95% CI from logistic regression model
+# 4. Function to calculate VE and 95% CI
 vaccine_effectiveness <- function(model, variable) {
   beta <- coef(model)[variable]
   SE <- summary(model)$coefficients[variable, "Std. Error"]
@@ -70,7 +82,7 @@ vaccine_effectiveness <- function(model, variable) {
   list(VE = VE, VE_lower = VE_lower, VE_upper = VE_upper)
 }
 
-# Adjusted logistic regression
+# 5. Unadjusted vaccine effectiveness
 model_non_adj_cd1 <- glm(
   test_positive ~ vaccinated,
   data = h1n1_cd1,
@@ -87,6 +99,98 @@ sprintf(
   "VE = %.1f%% (95%% CI: %.1f%% to %.1f%%)",
   ve$VE, ve$VE_lower, ve$VE_upper
 )
+
+# 6. Adjusted models and AIC comparison
+# Model 1: linear age and onset date
+model1 <- glm(
+  test_positive ~ vaccinated + age + sex +
+    comorbidity + onset_date + country,
+  data = h1n1_cd1,
+  family = binomial
+)
+
+# Model 2: categorical age
+model2 <- glm(
+  test_positive ~ vaccinated + age_group2 + sex +
+    comorbidity + onset_date + country,
+  data = h1n1_cd1,
+  family = binomial
+)
+
+# Model 3: RCS with 3 knots
+model3 <- glm(
+  test_positive ~ vaccinated + ns(age, df = 2) +
+    sex + comorbidity + onset_date + country,
+  data = h1n1_cd1,
+  family = binomial
+)
+
+# Model 4: RCS with 4 knots
+model4 <- glm(
+  test_positive ~ vaccinated + ns(age, df = 3) +
+    sex + comorbidity + onset_date + country,
+  data = h1n1_cd1,
+  family = binomial
+)
+
+# Model 5: RCS with 5 knots
+model5 <- glm(
+  test_positive ~ vaccinated + ns(age, df = 4) +
+    sex + comorbidity + onset_date + country,
+  data = h1n1_cd1,
+  family = binomial
+)
+
+# Compare models using AIC
+AIC(model1, model2, model3, model4, model5)
+
+# Select the best model based on AIC (lowest AIC value)
+best_model <- which.min(AIC(model1, model2, model3, model4, model5))
+best_model_name <- c("model1", "model2", "model3", "model4", "model5")[best_model]
+
+# Test onset date as a categorical term vs. RCS
+# "Onset date was modelled as a RCS (3–5 knots) or
+# a categorical term based on month."
+
+model_onset_cat <- glm(
+  test_positive ~ vaccinated + ns(age, df = 4) + sex +
+    comorbidity + factor(onset_month) + country,
+  data = h1n1_cd1,
+  family = binomial
+)
+
+# RCS with 3 knots
+model_onset_rcs3 <- glm(
+  test_positive ~ vaccinated + ns(age, df = 4) + sex +
+    comorbidity + ns(onset_date, df = 2) + country,
+  data = h1n1_cd1,
+  family = binomial
+)
+
+# RCS with 4 knots
+model_onset_rcs4 <- glm(
+  test_positive ~ vaccinated + ns(age, df = 4) + sex +
+    comorbidity + ns(onset_date, df = 3) + country,
+  data = h1n1_cd1,
+  family = binomial
+)
+
+# RCS with 5 knots
+model_onset_rcs5 <- glm(
+  test_positive ~ vaccinated + ns(age, df = 4) + sex +
+    comorbidity + ns(onset_date, df = 4) + country,
+  data = h1n1_cd1,
+  family = binomial
+)
+
+# Compare all models
+AIC(
+  model_onset_cat,
+  model_onset_rcs3,
+  model_onset_rcs4,
+  model_onset_rcs5
+)
+
 
 ######### Adjusted logistic regression with confounders
 model_adj_cd1 <- glm(test_positive ~ vaccinated +
