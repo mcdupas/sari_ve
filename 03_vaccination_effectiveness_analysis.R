@@ -112,22 +112,7 @@ sprintf(
 )
 
 # 6. Adjusted models and AIC comparison
-# Define age and onset date options
-options_age <- c(
-  "age",
-  "age_group2",
-  "splines::ns(age, df = 2)",
-  "splines::ns(age, df = 3)",
-  "splines::ns(age, df = 4)"
-)
-
-options_onset <- c(
-  "factor(onset_month)",
-  "splines::ns(onset_date, df = 2)",
-  "splines::ns(onset_date, df = 3)",
-  "splines::ns(onset_date, df = 4)"
-)
-
+# Function to test all combinations of age and onset date options
 test_models <- function(data, age_option, onset_option) {
   # Create an empty table to store AIC results
   aic_results <- data.frame()
@@ -163,13 +148,26 @@ test_models <- function(data, age_option, onset_option) {
   return(aic_results)
 }
 
+# Define age and onset date options
+options_age <- c(
+  "age",
+  "age_group2",
+  "splines::ns(age, df = 2)",
+  "splines::ns(age, df = 3)",
+  "splines::ns(age, df = 4)"
+)
+
+options_onset <- c(
+  "factor(onset_month)",
+  "splines::ns(onset_date, df = 2)",
+  "splines::ns(onset_date, df = 3)",
+  "splines::ns(onset_date, df = 4)"
+)
+
+
 # Sort models by AIC
 aic_results <- test_models(h1n1_cd1, options_age, options_onset) %>%
   arrange(AIC)
-
-# Display results
-print(aic_results)
-
 
 # Select best combination
 best_age <- aic_results$age[1]
@@ -202,4 +200,37 @@ sprintf(
   ve_adj_cd1$VE,
   ve_adj_cd1$VE_lower,
   ve_adj_cd1$VE_upper
+)
+
+# Replicate for CD2 dataset
+aic_results_cd2 <- test_models(h1n1_cd2, options_age, options_onset) %>%
+  arrange(AIC)
+
+best_age_cd2 <- aic_results_cd2$age[1]
+best_onset_cd2 <- aic_results_cd2$onset[1]
+
+best_formula_cd2 <- as.formula(paste(
+  "test_positive ~ vaccinated +", best_age_cd2,
+  "+ sex + comorbidity +",
+  best_onset_cd2, "+ country"
+))
+
+best_model_cd2 <- glm(
+  best_formula_cd2,
+  data = h1n1_cd2,
+  family = binomial
+)
+
+summary(best_model_cd2)
+
+ve_adj_cd2 <- vaccine_effectiveness(
+  best_model_cd2,
+  "vaccinated"
+)
+
+sprintf(
+  "Adjusted VE = %.1f%% (95%% CI: %.1f%% to %.1f%%)",
+  ve_adj_cd2$VE,
+  ve_adj_cd2$VE_lower,
+  ve_adj_cd2$VE_upper
 )
