@@ -101,95 +101,90 @@ sprintf(
 )
 
 # 6. Adjusted models and AIC comparison
-# Model 1: linear age and onset date
-model1 <- glm(
-  test_positive ~ vaccinated + age + sex +
-    comorbidity + onset_date + country,
+# Define age and onset date options
+options_age <- c(
+  "age",
+  "age_group2",
+  "splines::ns(age, df = 2)",
+  "splines::ns(age, df = 3)",
+  "splines::ns(age, df = 4)"
+)
+
+options_onset <- c(
+  "factor(onset_month)",
+  "splines::ns(onset_date, df = 2)",
+  "splines::ns(onset_date, df = 3)",
+  "splines::ns(onset_date, df = 4)"
+)
+
+# Create an empty table to store AIC results
+aic_results <- data.frame()
+
+# Test all combinations
+for (age_option in options_age) {
+  for (onset_option in options_onset) {
+
+    model_formula <- as.formula(paste(
+      "test_positive ~ vaccinated +", age_option,
+      "+ sex + comorbidity +",
+      onset_option, "+ country"
+    ))
+
+    model <- glm(
+      model_formula,
+      data = h1n1_cd1,
+      family = binomial
+    )
+
+    # Save AIC results
+    aic_results <- rbind(
+      aic_results,
+      data.frame(
+        age = age_option,
+        onset = onset_option,
+        AIC = AIC(model),
+        n = nobs(model)
+      )
+    )
+  }
+}
+
+# Sort models by AIC
+aic_results <- aic_results[order(aic_results$AIC), ]
+
+# Display results
+print(aic_results)
+
+
+# Select best combination
+best_age <- aic_results$age[1]
+best_onset <- aic_results$onset[1]
+
+# Create final model formula
+best_formula <- as.formula(paste(
+  "test_positive ~ vaccinated +", best_age,
+  "+ sex + comorbidity +",
+  best_onset, "+ country"
+))
+
+# Fit the final model
+best_model_cd1 <- glm(
+  best_formula,
   data = h1n1_cd1,
   family = binomial
 )
 
-# Model 2: categorical age
-model2 <- glm(
-  test_positive ~ vaccinated + age_group2 + sex +
-    comorbidity + onset_date + country,
-  data = h1n1_cd1,
-  family = binomial
+summary(best_model_cd1)
+
+
+ve_adj_cd1 <- vaccine_effectiveness(
+  best_model_cd1,
+  "vaccinated"
 )
 
-# Model 3: RCS with 3 knots
-model3 <- glm(
-  test_positive ~ vaccinated + ns(age, df = 2) +
-    sex + comorbidity + onset_date + country,
-  data = h1n1_cd1,
-  family = binomial
+sprintf(
+  "Adjusted VE = %.1f%% (95%% CI: %.1f%% to %.1f%%)",
+  ve_adj_cd1$VE,
+  ve_adj_cd1$VE_lower,
+  ve_adj_cd1$VE_upper
 )
-
-# Model 4: RCS with 4 knots
-model4 <- glm(
-  test_positive ~ vaccinated + ns(age, df = 3) +
-    sex + comorbidity + onset_date + country,
-  data = h1n1_cd1,
-  family = binomial
-)
-
-# Model 5: RCS with 5 knots
-model5 <- glm(
-  test_positive ~ vaccinated + ns(age, df = 4) +
-    sex + comorbidity + onset_date + country,
-  data = h1n1_cd1,
-  family = binomial
-)
-
-# Compare models using AIC
-AIC(model1, model2, model3, model4, model5)
-
-# Select the best model based on AIC (lowest AIC value)
-best_model <- which.min(AIC(model1, model2, model3, model4, model5))
-best_model_name <- c("model1", "model2", "model3", "model4", "model5")[best_model]
-
-# Test onset date as a categorical term vs. RCS
-# "Onset date was modelled as a RCS (3–5 knots) or
-# a categorical term based on month."
-
-model_onset_cat <- glm(
-  test_positive ~ vaccinated + ns(age, df = 4) + sex +
-    comorbidity + factor(onset_month) + country,
-  data = h1n1_cd1,
-  family = binomial
-)
-
-# RCS with 3 knots
-model_onset_rcs3 <- glm(
-  test_positive ~ vaccinated + ns(age, df = 4) + sex +
-    comorbidity + ns(onset_date, df = 2) + country,
-  data = h1n1_cd1,
-  family = binomial
-)
-
-# RCS with 4 knots
-model_onset_rcs4 <- glm(
-  test_positive ~ vaccinated + ns(age, df = 4) + sex +
-    comorbidity + ns(onset_date, df = 3) + country,
-  data = h1n1_cd1,
-  family = binomial
-)
-
-# RCS with 5 knots
-model_onset_rcs5 <- glm(
-  test_positive ~ vaccinated + ns(age, df = 4) + sex +
-    comorbidity + ns(onset_date, df = 4) + country,
-  data = h1n1_cd1,
-  family = binomial
-)
-
-# Compare all models
-AIC(
-  model_onset_cat,
-  model_onset_rcs3,
-  model_onset_rcs4,
-  model_onset_rcs5
-)
-
-
-
