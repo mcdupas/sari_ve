@@ -55,9 +55,20 @@ h1n1_cd1 <- h1n1_cd1 %>%
     age >= 95 ~ "95+"
   ))
 
+h1n1_cd2 <- h1n1_cd2 %>%
+  mutate(age_group2 = case_when(
+    age >= 65 & age <= 74 ~ "65-74",
+    age >= 75 & age <= 84 ~ "75-84",
+    age >= 85 & age <= 94 ~ "85-94",
+    age >= 95 ~ "95+"
+  ))
+
 
 # add a new column with onset month (1–12) from onset date
 h1n1_cd1 <- h1n1_cd1 %>%
+  mutate(onset_month = as.numeric(format(as.Date(onset_date), "%m")))
+
+h1n1_cd2 <- h1n1_cd2 %>%
   mutate(onset_month = as.numeric(format(as.Date(onset_date), "%m")))
 
 
@@ -117,40 +128,44 @@ options_onset <- c(
   "splines::ns(onset_date, df = 4)"
 )
 
-# Create an empty table to store AIC results
-aic_results <- data.frame()
+test_models <- function(data, age_option, onset_option) {
+  # Create an empty table to store AIC results
+  aic_results <- data.frame()
 
-# Test all combinations
-for (age_option in options_age) {
-  for (onset_option in options_onset) {
+  # Test all combinations
+  for (age_option in options_age) {
+    for (onset_option in options_onset) {
 
-    model_formula <- as.formula(paste(
-      "test_positive ~ vaccinated +", age_option,
-      "+ sex + comorbidity +",
-      onset_option, "+ country"
-    ))
+      model_formula <- as.formula(paste(
+        "test_positive ~ vaccinated +", age_option,
+        "+ sex + comorbidity +",
+        onset_option, "+ country"
+      ))
 
-    model <- glm(
-      model_formula,
-      data = h1n1_cd1,
-      family = binomial
-    )
-
-    # Save AIC results
-    aic_results <- rbind(
-      aic_results,
-      data.frame(
-        age = age_option,
-        onset = onset_option,
-        AIC = AIC(model),
-        n = nobs(model)
+      model <- glm(
+        model_formula,
+        data = data,
+        family = binomial
       )
-    )
+
+      # Save AIC results
+      aic_results <- rbind(
+        aic_results,
+        data.frame(
+          age = age_option,
+          onset = onset_option,
+          AIC = AIC(model),
+          n = nobs(model)
+        )
+      )
+    }
   }
+  return(aic_results)
 }
 
 # Sort models by AIC
-aic_results <- aic_results[order(aic_results$AIC), ]
+aic_results <- test_models(h1n1_cd1, options_age, options_onset) %>%
+  arrange(AIC)
 
 # Display results
 print(aic_results)
