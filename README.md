@@ -1,7 +1,7 @@
 # Comparing SARI case definitions in vaccine-effectiveness studies
 
 <p align="center">
-  <strong>A reproducible R training project using synthetic VEBIS-style data</strong><br>
+  <strong>A reproducible R training project using synthetic VEBIS data</strong><br>
   Influenza A(H1N1)pdm09 · Test-negative design · SARI-CD1 vs SARI-CD2
 </p>
 
