@@ -15,7 +15,7 @@
 ---
 ## Methodological reference
 
-This exercise was inspired by:
+This exercise is a reproduction of the following publication:
 
 > Marques, D. F. P., et al. (2026). *Comparing two case definitions for including severe acute respiratory infection patients in influenza and COVID-19 vaccine effectiveness studies among older adults using the test-negative design: VEBIS hospital network, seven European countries, 2023/24*. **Vaccine**. [https://doi.org/10.1016/j.vaccine.2026.129234](https://doi.org/10.1016/j.vaccine.2026.129234)
 
@@ -23,7 +23,7 @@ The publication informs the methodological exercise only; it is **not** the sour
 
 ## Acknowledgement
 
-The synthetic-data generation script was created with assistance from ChatGPT (OpenAI) for training purposes and is labelled accordingly in its source header.
+The synthetic-data generation script was created with assistance from ChatGPT (OpenAI) for training purposes.
 
 ## Overview
 
