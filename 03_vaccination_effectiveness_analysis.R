@@ -270,4 +270,3 @@ ve_difference <- ve_adj_cd2$VE - ve_adj_cd1$VE
 
 cat("VE difference:", round(ve_difference, 1),
     "percentage points\n")
-    
