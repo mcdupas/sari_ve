@@ -111,22 +111,6 @@ Rscript 03_vaccination_effectiveness_analysis.R
 
 Alternatively, open the files in RStudio and source them in the same order. All paths are relative to the project root, so the working directory must be this repository.
 
-## Tracking exclusions
-
-The preparation script stores the current dataset and an exclusion table together in a list. After every filter, `filter_step()` records:
-
-- the eligibility step;
-- the number newly excluded at that step; and
-- the number of patients remaining.
-
-The two definition-specific summaries are combined and written to:
-
-```text
-data/processed/H1N1_exclusion_summary.csv
-```
-
-Exclusions are sequential: a patient removed at one step is not counted again at a later step.
-
 ## SARI definitions
 
 | Definition | Operational definition in this project |
@@ -134,7 +118,7 @@ Exclusions are sequential: a patient removed at one step is not counted again at
 | **SARI-CD1** | Hospital stay of at least 24 hours and at least one of fever, cough, dyspnoea, anosmia, ageusia, or dysgeusia |
 | **SARI-CD2** | Hospital stay of at least 24 hours, fever, and cough |
 
-By construction, SARI-CD2 is a subset of SARI-CD1. The preparation script verifies this relationship before continuing.
+By construction, SARI-CD2 is a subset of SARI-CD1.
 
 ## Reproducibility
 
