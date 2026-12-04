@@ -41,7 +41,7 @@ The workflow:
 > [!IMPORTANT]
 > **All patient-level data in this repository are synthetic.** The simulated probabilities, dates, country effects, sample sizes, and vaccine effects are pedagogical choices. They are not VEBIS observations or published estimates and must not be interpreted as real-world findings.
 
-## Study design at a glance
+## Study design summary
 
 ```text
 Synthetic hospital cohort
