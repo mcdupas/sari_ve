@@ -8,8 +8,7 @@
 <p align="center">
   <img alt="R" src="https://img.shields.io/badge/R-%E2%89%A5%204.0-276DC3?logo=r&logoColor=white">
   <img alt="Data" src="https://img.shields.io/badge/data-100%25%20synthetic-2E8B57">
-  <img alt="Method" src="https://img.shields.io/badge/method-test--negative-7B68EE">
-  <img alt="Status" src="https://img.shields.io/badge/status-training%20project-E7A52B">
+  <img alt="Method" src="https://img.shields.io/badge/method-test--negative design-7B68EE">
 </p>
 
 ---
