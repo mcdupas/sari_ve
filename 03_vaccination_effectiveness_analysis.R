@@ -66,10 +66,10 @@ h1n1_cd2 <- h1n1_cd2 %>%
 
 # add a new column with onset month (1–12) from onset date
 h1n1_cd1 <- h1n1_cd1 %>%
-  mutate(onset_month = as.numeric(format(as.Date(onset_date), "%m")))
+  mutate(onset_month = format(onset_date, "%Y-%m"))
 
 h1n1_cd2 <- h1n1_cd2 %>%
-  mutate(onset_month = as.numeric(format(as.Date(onset_date), "%m")))
+  mutate(onset_month = format(onset_date, "%Y-%m"))
 
 
 # Verify the contingency table
@@ -113,7 +113,7 @@ sprintf(
 
 # 6. Adjusted models and AIC comparison
 # Function to test all combinations of age and onset date options
-test_models <- function(data, age_option, onset_option) {
+test_models <- function(data, options_age, options_onset) {
   # Create an empty table to store AIC results
   aic_results <- data.frame()
 
@@ -203,6 +203,19 @@ sprintf(
 )
 
 # Replicate for CD2 dataset
+model_non_adj_cd2 <- glm(
+  test_positive ~ vaccinated,
+  data = h1n1_cd2,
+  family = binomial
+)
+
+ve_non_adj_cd2 <- vaccine_effectiveness(
+  model_non_adj_cd2,
+  "vaccinated"
+)
+
+
+
 aic_results_cd2 <- test_models(h1n1_cd2, options_age, options_onset) %>%
   arrange(AIC)
 
@@ -234,3 +247,27 @@ sprintf(
   ve_adj_cd2$VE_lower,
   ve_adj_cd2$VE_upper
 )
+
+
+# 7. Compare vaccine effectiveness between CD1 and CD2 ------------
+
+results <- data.frame(
+  definition = c("SARI-CD1", "SARI-CD2"),
+  n = c(nrow(h1n1_cd1), nrow(h1n1_cd2)),
+  cases = c(
+    sum(h1n1_cd1$test_positive),
+    sum(h1n1_cd2$test_positive)
+  ),
+  VE = c(ve_adj_cd1$VE, ve_adj_cd2$VE),
+  CI_lower = c(ve_adj_cd1$VE_lower, ve_adj_cd2$VE_lower),
+  CI_upper = c(ve_adj_cd1$VE_upper, ve_adj_cd2$VE_upper)
+)
+
+print(results)
+
+# Difference in VE between CD2 and CD1
+ve_difference <- ve_adj_cd2$VE - ve_adj_cd1$VE
+
+cat("VE difference:", round(ve_difference, 1),
+    "percentage points\n")
+    
